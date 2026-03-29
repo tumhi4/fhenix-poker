@@ -1,8 +1,8 @@
 // Smart Contract Interaction Layer
 // This module wraps ethers.js calls to the deployed FHEPoker.sol contract
 import { ethers } from 'ethers';
-import { FhenixClient, EncryptionTypes } from 'fhenixjs';
-
+// Deployed contract address on Sepolia
+export const CONTRACT_ADDRESS = '0x015e8f40b426cc80f327f6b6bd26cf241e918958';
 // ──── Contract ABI (only the functions we use) ────
 export const POKER_ABI = [
   "function createGame(address _bob) external",
@@ -21,57 +21,40 @@ export const POKER_ABI = [
   "event WinnerDeclared(address indexed winner)",
   "event GameReset()",
 ];
-
 export class PokerContract {
   private contract: ethers.Contract;
-  private fhenixClient: FhenixClient;
-
   constructor(
     contractAddress: string,
     signer: ethers.Signer,
-    fhenixClient: FhenixClient
   ) {
     this.contract = new ethers.Contract(contractAddress, POKER_ABI, signer);
-    this.fhenixClient = fhenixClient;
   }
-
   // ──── Create a new game ────
   async createGame(bobAddress: string): Promise<ethers.TransactionReceipt> {
     const tx = await this.contract.createGame(bobAddress);
     return await tx.wait();
   }
-
-  // ──── Encrypt a card value client-side and deal it ────
+  // ──── Deal a card (encryption handled client-side before calling) ────
   async dealCard(
-    cardValue: number,
+    encryptedCardData: Uint8Array,
     slot: 1 | 2,
     player: 'alice' | 'bob'
   ): Promise<ethers.TransactionReceipt> {
-    // This is the magic: encrypt the card value BEFORE sending it to the blockchain
-    const encryptedCard = await this.fhenixClient.encrypt(
-      cardValue,
-      EncryptionTypes.uint8
-    );
-
     let tx;
     if (player === 'alice') {
-      tx = await this.contract.dealToAlice(encryptedCard.data, slot);
+      tx = await this.contract.dealToAlice(encryptedCardData, slot);
     } else {
-      tx = await this.contract.dealToBob(encryptedCard.data, slot);
+      tx = await this.contract.dealToBob(encryptedCardData, slot);
     }
     return await tx.wait();
   }
-
-  // ──── Trigger the on-chain FHE.gt() comparison ────
+  // ──── Trigger the on-chain FHE.gt() + FHE.select() comparison ────
   async evaluateWinner(): Promise<{ winner: string; receipt: ethers.TransactionReceipt }> {
     const tx = await this.contract.evaluateWinner();
     const receipt = await tx.wait();
-
-    // Read the winner from the contract state
     const winnerAddress = await this.contract.winner();
     return { winner: winnerAddress, receipt };
   }
-
   // ──── Read helpers ────
   async getGameState() {
     const [aliceAddr, bobAddr, winnerAddr, active, finished, dealt] =
@@ -83,7 +66,6 @@ export class PokerContract {
         this.contract.gameFinished(),
         this.contract.cardsDealt(),
       ]);
-
     return {
       alice: aliceAddr as string,
       bob: bobAddr as string,
@@ -93,7 +75,6 @@ export class PokerContract {
       cardsDealt: Number(dealt),
     };
   }
-
   // ──── Reset ────
   async resetGame(): Promise<ethers.TransactionReceipt> {
     const tx = await this.contract.resetGame();

@@ -1,0 +1,35 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-fhenixBg text-textMain font-sans antialiased overflow-x-hidden selection:bg-fhenixNeon selection:text-black;
+  }
+}
+
+.neon-glow {
+  text-shadow: 0 0 10px rgba(0, 255, 65, 0.5);
+}
+
+.neon-border {
+  box-shadow: 0 0 15px rgba(0, 255, 65, 0.15), inset 0 0 10px rgba(0, 255, 65, 0.05);
+  border: 1px solid rgba(0, 255, 65, 0.4);
+}
+
+.cipher-card {
+  @apply bg-fhenixSurface rounded-xl border border-fhenixMuted p-6 flex flex-col justify-center items-center shadow-2xl relative overflow-hidden transition-all duration-300;
+  height: 200px;
+  width: 140px;
+}
+
+@keyframes computePulse {
+  0% { opacity: 0.4; }
+  50% { opacity: 1; text-shadow: 0 0 12px #00ff41; filter: drop-shadow(0 0 8px #00ff41); }
+  100% { opacity: 0.4; }
+}
+
+.animate-fhe-compute {
+  animation: computePulse 1.5s infinite ease-in-out;
+}
